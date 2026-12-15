@@ -67,7 +67,8 @@ Windows, or ~/LMPT/signatures when LOCALAPPDATA is absent. Existing signatures i
 the former LMMT/signatures location remain available without moving or changing
 those files. New signatures use LMPT/signatures; duplicate filenames prefer that
 new location. Identical images share
-one stored file. The library persists after the temporary document workspace closes;
+one stored file. Because they live in your user data folder and not in the install folder,
+saved signatures survive uninstalling and reinstalling LMPT!. The library persists after the temporary document workspace closes;
 remove unwanted library PNG files locally. Each placed element contains its own
 image snapshot, so modifying or removing its imported image/library file does not
 change elements already in the document.
