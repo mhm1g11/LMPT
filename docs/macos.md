@@ -74,7 +74,7 @@ Program membership. These steps cannot be automated without those credentials.
 4. Sign, notarize and staple the disk image:
 
    ```bash
-   DMG=~/LMPT-build/dist/LMPT-2.0.0.dev0-macOS-arm64.dmg
+   DMG=~/LMPT-build/dist/LMPT-2.0.0-macOS-arm64.dmg
    codesign --sign "$LMPT_CODESIGN_IDENTITY" --timestamp "$DMG"
    xcrun notarytool submit "$DMG" --keychain-profile lmpt-notary --wait
    xcrun stapler staple "$DMG"

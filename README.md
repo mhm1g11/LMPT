@@ -27,7 +27,7 @@
 
 LMPT! brings everyday PDF tools together in one workspace. Convert documents, rearrange pages, add text, post-it notes, signatures and annotations, and export a finished PDF without uploading your files or paying for a subscription.
 
-> **Status:** LMPT! 2.0 is under development (`2.0.0.dev0`) on the `v2-development` branch and has no published release yet.
+> **Status:** LMPT! 2.0.0 is released for Windows (installer and portable build on the [releases page](https://github.com/mhm1g11/LMPT/releases)). The macOS version is built but not yet tested. Development continues on the `v2-development` branch.
 
 ## Features
 
