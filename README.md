@@ -74,7 +74,7 @@ A vertical toolbar holds the main tools; a contextual toolbar shows the settings
 
 ## Download and run
 
-Get the [latest release](https://github.com/mhm1g11/LMPT/releases/latest) for Windows: `LMPT-Setup-2.0.0.exe` installs without administrator rights, and `LMPT-2.0.0-portable.exe` runs without installing. The build is not code-signed, so SmartScreen may warn: choose **More info**, then **Run anyway**.
+Get the [latest release](https://github.com/mhm1g11/LMPT/releases/latest) for Windows: `LMPT-Setup-2.0.0.exe` installs without administrator rights, and `LMPT-2.0.0-portable.exe` runs without installing. Version 2.0.0 is not code-signed yet, so SmartScreen may warn: choose **More info**, then **Run anyway**. Later Windows releases are signed; see the [code signing policy](#code-signing-policy).
 
 To run LMPT! from source you need Python 3.10 or later:
 
@@ -100,9 +100,19 @@ Build from PowerShell or Command Prompt: from Git Bash, PyInstaller can bundle u
 
 ## Privacy and document quality
 
-PDF processing takes place on your computer. LMPT! needs no online account or cloud conversion service. The only network request it makes itself is the update check, which asks github.com for the latest release when the app starts; no document or personal data is sent, and you can turn it off under About LMPT!.
+PDF processing takes place on your computer. LMPT! needs no online account or cloud conversion service. The only network request it makes itself is the update check, which asks github.com for the latest release when the app starts; no document or personal data is sent, and you can turn it off in the Windows installer or at any time under About LMPT!.
 
 Original documents are never modified. Edits live in a working copy and are written to a separate PDF on export. Compression never rasterises pages, but lossy presets reduce image quality.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Mats Marquardt (@mhm1g11)](https://github.com/mhm1g11)
+- Approvers: [Mats Marquardt (@mhm1g11)](https://github.com/mhm1g11)
+- Privacy: see [Privacy and document quality](#privacy-and-document-quality). Documents never leave your computer; the only automatic network request is the update check, which you can turn off in the installer or under About LMPT!.
+
+Only the Windows installer, the portable exe and `LMPT!.exe`, built from this repository on GitHub Actions, are signed; see the full [code signing policy](docs/code-signing.md). The macOS build is not signed.
 
 ## Under the hood
 
@@ -124,6 +134,7 @@ Original documents are never modified. Edits live in a working copy and are writ
 - [Architecture](docs/architecture.md), [branding and packaging](docs/branding.md) and [roadmap](docs/roadmap.md)
 - [macOS app](docs/macos.md): building `LMPT!.app`, opening unsigned builds, signing and notarization
 - [Manual testing checklist](docs/testing-2.0.md)
+- [Code signing policy](docs/code-signing.md): what SignPath signs for Windows and who approves it
 
 ## Feedback
 

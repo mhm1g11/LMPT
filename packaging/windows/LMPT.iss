@@ -26,7 +26,13 @@ AppId={{678A68CA-8CC7-4E09-9361-8E031D022BC1}
 AppName={#AppName}
 AppVersion={#AppVersion}
 VersionInfoVersion={#NumericVersion}
-VersionInfoProductName={#AppName}
+; SignPath checks the product name and version of every file it signs: keep them
+; identical to the exe's (packaging/windows-version.txt).
+VersionInfoProductName={#AppName} (LMPT!)
+VersionInfoProductTextVersion={#AppVersion}
+VersionInfoTextVersion={#AppVersion}
+VersionInfoCompany=Mats Marquardt
+VersionInfoCopyright=Copyright (c) 2026 Mats Marquardt. MIT licence.
 AppVerName={#AppName} {#AppVersion}
 DefaultDirName={autopf}\LMPT
 DefaultGroupName={#AppName}
@@ -48,6 +54,9 @@ CloseApplications=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; The update check is LMPT!'s only network request of its own, so the installer
+; says so and lets it be turned off (also possible later under About LMPT!).
+Name: "checkupdates"; Description: "Check for updates when {#AppShortName} starts (asks github.com for the latest version number; no documents or personal data are sent)"; GroupDescription: "Privacy:"
 
 [InstallDelete]
 ; Upgrades replace the bundled runtime completely so no stale libraries remain.
@@ -70,6 +79,9 @@ Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; V
 Root: HKA; Subkey: "Software\LMPT\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\LMPT\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Organise, edit and compress PDFs"
 Root: HKA; Subkey: "Software\LMPT\Capabilities\FileAssociations"; ValueType: string; ValueName: ".pdf"; ValueData: "{#ProgID}"
+; The app's own setting (QSettings "LMPT"/"LMPT", key updates/check_at_start).
+Root: HKCU; Subkey: "Software\LMPT\LMPT\updates"; ValueType: string; ValueName: "check_at_start"; ValueData: "true"; Tasks: checkupdates
+Root: HKCU; Subkey: "Software\LMPT\LMPT\updates"; ValueType: string; ValueName: "check_at_start"; ValueData: "false"; Tasks: not checkupdates
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "LMPT"; ValueData: "Software\LMPT\Capabilities"; Flags: uninsdeletevalue
 
 [Run]

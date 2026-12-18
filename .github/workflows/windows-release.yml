@@ -1,0 +1,195 @@
+# Windows release build for LMPT!, code-signed through SignPath.
+#
+# Free code signing is provided by SignPath.io, with a certificate by the
+# SignPath Foundation (see "Code signing policy" in README.md). SignPath only
+# signs files that a GitHub-hosted runner built from this repository, and every
+# signing request waits for manual approval in SignPath before it is signed.
+#
+# Order: build the folder app and the portable exe, have SignPath sign both
+# LMPT!.exe files, build the Inno Setup installer around the signed app, have
+# SignPath sign the installer, then install, start and uninstall it as a check.
+# The signed files are kept as workflow artifacts; publishing a GitHub release
+# stays a manual step.
+#
+# Setup (once, in the repository settings):
+#   variable SIGNPATH_ORGANIZATION_ID  the SignPath organisation id
+#   variable SIGNPATH_PROJECT_SLUG     the SignPath project slug (e.g. LMPT)
+#   secret   SIGNPATH_API_TOKEN        API token of a SignPath submitter
+# Artifact configurations "app" and "installer" are in packaging/signpath.
+# Without these settings, or with signing-policy "none", the build is unsigned.
+# Test-signing uses SignPath's untrusted test certificate, so Windows reports
+# those signatures as not trusted; only release-signing must verify as Valid.
+#
+# The macOS build is not part of this workflow and stays unsigned.
+name: Windows release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      signing-policy:
+        description: SignPath signing policy
+        type: choice
+        options: [test-signing, release-signing, none]
+        default: test-signing
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-sign:
+    name: Build and sign Windows release
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: "1"
+      SIGNING_POLICY: ${{ github.event_name == 'push' && 'release-signing' || inputs.signing-policy }}
+      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: python -m pip install -e ".[build,office]"
+
+      - name: Read version and decide whether to sign
+        id: meta
+        shell: pwsh
+        run: |
+          $version = python -c "import sys; sys.path.insert(0, 'tools'); import build_windows_installer as t; print(t.project_version())"
+          if ("${{ github.ref_type }}" -eq 'tag' -and "${{ github.ref_name }}" -ne "v$version") {
+            throw "Tag ${{ github.ref_name }} does not match pyproject.toml version $version"
+          }
+          $sign = ($env:SIGNING_POLICY -ne 'none') -and $env:SIGNPATH_ORGANIZATION_ID -and $env:SIGNPATH_PROJECT_SLUG
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "sign=$($sign.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if ($sign) { "Signing with SignPath policy $env:SIGNING_POLICY" } else { "Building unsigned" }
+
+      - name: Build folder app
+        shell: pwsh
+        run: python -m PyInstaller --noconfirm --workpath build/folder 'LMPT!.spec'
+      - name: Build portable single-file exe
+        shell: pwsh
+        env:
+          LMPT_BUILD_MODE: onefile
+        run: python -m PyInstaller --noconfirm --workpath build/onefile 'LMPT!.spec'
+
+      - name: Upload unsigned executables for signing
+        id: unsigned-app
+        if: steps.meta.outputs.sign == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app
+          path: |
+            dist/LMPT/LMPT!.exe
+            dist/LMPT!.exe
+          retention-days: 1
+      - name: Sign executables (SignPath)
+        if: steps.meta.outputs.sign == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNING_POLICY }}
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: build/signed-app
+          parameters: |
+            version: ${{ toJSON(steps.meta.outputs.version) }}
+      - name: Put signed executables in place
+        if: steps.meta.outputs.sign == 'true'
+        shell: pwsh
+        run: |
+          Copy-Item 'build/signed-app/LMPT/LMPT!.exe' 'dist/LMPT/LMPT!.exe' -Force
+          Copy-Item 'build/signed-app/LMPT!.exe' 'dist/LMPT!.exe' -Force
+          foreach ($exe in 'dist/LMPT/LMPT!.exe', 'dist/LMPT!.exe') {
+            $status = (Get-AuthenticodeSignature $exe).Status
+            if ($status -eq 'NotSigned' -or ($env:SIGNING_POLICY -eq 'release-signing' -and $status -ne 'Valid')) { throw "$exe signature: $status" }
+          }
+
+      - name: Install Inno Setup if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+      - name: Build installer
+        shell: pwsh
+        run: python tools/build_windows_installer.py
+
+      - name: Upload unsigned installer for signing
+        id: unsigned-installer
+        if: steps.meta.outputs.sign == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: dist/installer/LMPT-Setup-${{ steps.meta.outputs.version }}.exe
+          retention-days: 1
+      - name: Sign installer (SignPath)
+        if: steps.meta.outputs.sign == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNING_POLICY }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400
+          output-artifact-directory: build/signed-installer
+          parameters: |
+            version: ${{ toJSON(steps.meta.outputs.version) }}
+      - name: Put signed installer in place
+        if: steps.meta.outputs.sign == 'true'
+        shell: pwsh
+        run: |
+          $name = 'LMPT-Setup-${{ steps.meta.outputs.version }}.exe'
+          Copy-Item "build/signed-installer/$name" "dist/installer/$name" -Force
+          $status = (Get-AuthenticodeSignature "dist/installer/$name").Status
+          if ($status -eq 'NotSigned' -or ($env:SIGNING_POLICY -eq 'release-signing' -and $status -ne 'Valid')) { throw "$name signature: $status" }
+
+      - name: Install, start and uninstall (silent)
+        shell: pwsh
+        run: |
+          $setup = Get-Item 'dist/installer/LMPT-Setup-${{ steps.meta.outputs.version }}.exe'
+          $target = Join-Path $env:RUNNER_TEMP 'LMPT-installed'
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=$target" -Wait
+          if (-not (Test-Path "$target\LMPT!.exe")) { throw 'Installer did not install LMPT!.exe' }
+          if ('${{ steps.meta.outputs.sign }}' -eq 'true') {
+            $status = (Get-AuthenticodeSignature "$target\LMPT!.exe").Status
+            if ($status -eq 'NotSigned') { throw "Installed LMPT!.exe is not signed" }
+          }
+          python tools/benchmark_startup.py --exe "$target\LMPT!.exe" --runs 3 --output build/diagnostics/release-startup.json
+          $uninstaller = Get-ChildItem "$target\unins*.exe" | Select-Object -First 1
+          Start-Process $uninstaller.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path "$target\LMPT!.exe"); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path "$target\LMPT!.exe") { throw 'Uninstaller left LMPT!.exe behind' }
+
+      - name: Name release files
+        shell: pwsh
+        run: |
+          $version = '${{ steps.meta.outputs.version }}'
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item "dist/installer/LMPT-Setup-$version.exe" release/
+          Copy-Item 'dist/LMPT!.exe' "release/LMPT-$version-portable.exe"
+          $state = if ('${{ steps.meta.outputs.sign }}' -eq 'true') { "signed ($env:SIGNING_POLICY)" } else { 'unsigned' }
+          "### LMPT! $version for Windows: $state" >> $env:GITHUB_STEP_SUMMARY
+          Get-ChildItem release | ForEach-Object { "- $($_.Name) ($([math]::Round($_.Length / 1MB, 1)) MB)" >> $env:GITHUB_STEP_SUMMARY }
+      - name: Upload release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: LMPT-${{ steps.meta.outputs.version }}-windows${{ steps.meta.outputs.sign == 'true' && format('-{0}', env.SIGNING_POLICY) || '-unsigned' }}
+          path: release/*.exe
+          retention-days: 30

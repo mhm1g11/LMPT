@@ -31,6 +31,12 @@ def numeric_version(version):
     return ".".join(map(str, numbers + [0]*(4-len(numbers))))
 
 
+def version_resource(version, template=ROOT / "packaging" / "windows-version.txt"):
+    """PyInstaller version-resource text for the exe, stamped with this version."""
+    numbers = tuple(int(part) for part in numeric_version(version).split("."))
+    return Path(template).read_text(encoding="utf-8").format(numbers=numbers, version=version)
+
+
 def find_iscc(explicit=None):
     candidates = [explicit, shutil.which("iscc"), shutil.which("ISCC")]
     for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"),

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "app": signs LMPT!'s own executables before
+     the installer is built. The workflow uploads dist/LMPT/LMPT!.exe (folder
+     build) and dist/LMPT!.exe (portable build) as one GitHub artifact, which
+     arrives as a zip. Third-party DLLs are not ours to sign and stay as they are.
+     Paste this into the SignPath project as artifact configuration "app". -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="LMPT/LMPT!.exe" product-name="Let Me PDF This! (LMPT!)" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="LMPT!.exe" product-name="Let Me PDF This! (LMPT!)" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

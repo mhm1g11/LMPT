@@ -40,5 +40,8 @@
 - The folder build wrapped by the Inno Setup installer (packaging/windows/LMPT.iss,
   tools/build_windows_installer.py) is the Windows release default; one-file
   (LMPT_BUILD_MODE=onefile) stays a portable option. Never change the installer
-  AppId. Opt-in JSON probes are for startup benchmarks and packaged import checks;
+  AppId. Windows release signing goes through SignPath Foundation in
+  .github/workflows/windows-release.yml (configs in packaging/signpath); keep exe and
+  installer ProductName/ProductVersion matching them. The Mac build stays unsigned.
+  Opt-in JSON probes are for startup benchmarks and packaged import checks;
   close/clean after each probe.

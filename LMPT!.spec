@@ -11,6 +11,15 @@ for dependency in ("pythoncom","pywintypes","win32com.client"):
     if importlib.util.find_spec(dependency) is None:
         raise SystemExit("Windows builds require Office integration: pip install -e .[build,office]")
 assets = root / "src/lmmt/ui/assets"
+# Stamp the exe with the pyproject.toml version (SignPath checks it before signing).
+spec_tool = importlib.util.spec_from_file_location("build_windows_installer",
+                                                   root / "tools/build_windows_installer.py")
+installer_tool = importlib.util.module_from_spec(spec_tool)
+spec_tool.loader.exec_module(installer_tool)
+version_file = Path(workpath) / "windows-version.txt"
+version_file.parent.mkdir(parents=True, exist_ok=True)
+version_file.write_text(installer_tool.version_resource(installer_tool.project_version()),
+                        encoding="utf-8")
 a = Analysis(
     [str(root / "packaging/launch_lmpt.py")], pathex=[str(root / "src")],
     binaries=collect_dynamic_libs("pypdfium2_raw"),
@@ -27,7 +36,7 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 options = dict(name="LMPT!",icon=str(assets/"app.ico"),
-               version=str(root/"packaging/windows-version.txt"),debug=False,
+               version=str(version_file),debug=False,
                bootloader_ignore_signals=False,strip=False,upx=False,
                console=False,disable_windowed_traceback=False)
 mode = os.environ.get("LMPT_BUILD_MODE","folder").lower()
