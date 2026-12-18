@@ -26,7 +26,6 @@ name: Windows release
 on:
   push:
     tags: ["v*"]
-    branches: [claude/project-thread-ef2d0a]  # temporary: test run before review
   workflow_dispatch:
     inputs:
       signing-policy:
