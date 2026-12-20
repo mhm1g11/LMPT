@@ -27,7 +27,7 @@
 
 LMPT! brings everyday PDF tools together in one workspace. Convert documents, rearrange pages, add text, post-it notes, signatures and annotations, and export a finished PDF without uploading your files or paying for a subscription.
 
-> **Status:** LMPT! 2.0.0 is released for Windows (installer and portable build on the [releases page](https://github.com/mhm1g11/LMPT/releases)). The macOS version is built but not yet tested. Development continues on the `v2-development` branch.
+> **Status:** LMPT! 2.0.0 is released for Windows and for Macs with Apple silicon. Both are on the [releases page](https://github.com/mhm1g11/LMPT/releases). Development continues on the `v2-development` branch.
 
 ## From LMMT! to LMPT!
 
@@ -74,7 +74,16 @@ A vertical toolbar holds the main tools; a contextual toolbar shows the settings
 
 ## Download and run
 
-Get the [latest release](https://github.com/mhm1g11/LMPT/releases/latest) for Windows: `LMPT-Setup-2.0.0.exe` installs without administrator rights, and `LMPT-2.0.0-portable.exe` runs without installing. The build is not code-signed, so SmartScreen may warn: choose **More info**, then **Run anyway**.
+Get the [latest release](https://github.com/mhm1g11/LMPT/releases/latest):
+
+- **Windows installer:** `LMPT-Setup-2.0.0.exe` installs without administrator rights.
+- **Windows portable:** `LMPT-2.0.0-portable.exe` runs without installing.
+- **Mac with Apple silicon (M1 or newer):** open `LMPT-2.0.0-macOS-arm64.dmg` and drag LMPT! to Applications. There is no Intel Mac build.
+
+The builds are not code-signed, so your system may warn the first time:
+
+- **Windows:** when SmartScreen appears, choose **More info**, then **Run anyway**.
+- **macOS:** try to open LMPT! once, then go to **System Settings > Privacy & Security** and choose **Open Anyway**. The app is not notarised by Apple; see [macOS app](docs/macos.md) for details.
 
 To run LMPT! from source you need Python 3.10 or later:
 
